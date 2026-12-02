@@ -84,6 +84,7 @@ fieldset{margin:15px 0;padding:8px 0 16px;border:0;min-width:0}
 legend,summary{font-size:14px;font-weight:570}
 label{display:block;font-weight:520;margin:11px 0;font-size:13px}
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea{display:block;margin-top:5px;width:100%;font-weight:410;border:1px solid #b8bcb4;border-radius:2px;background:#fff;color:var(--ink);padding:8px 10px;box-shadow:none;font-size:14px}
+.student-search-toggle{display:flex;align-items:center;gap:8px}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 textarea{resize:vertical;min-height:94px}
 [data-slot=button]{appearance:none;background:transparent;border:1px solid transparent;box-shadow:none;font-size:13px;letter-spacing:0;border-radius:3px;font-weight:520}

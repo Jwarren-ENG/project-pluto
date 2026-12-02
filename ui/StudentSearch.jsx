@@ -14,7 +14,7 @@ export function StudentSearchFields({ value, edit }) {
     edit({ internationalStudentMode: enabled, ...(enabled && !country.trim() && { targetWorkCountry: defaultWorkCountry }) })
   }
   return <>
-    <label className="check"><input type="checkbox" checked={enabled}
+    <label className="check student-search-toggle"><input type="checkbox" checked={enabled}
       onChange={event => toggle(event.target.checked)}/>{usSearch ? 'Find US jobs on a student visa' : 'Find jobs on a student visa'}</label>
     {enabled && <>
       <p>Permission to start a job and employer sponsorship later are separate questions. Check what work you can do and for how long with your school’s international student adviser.</p>

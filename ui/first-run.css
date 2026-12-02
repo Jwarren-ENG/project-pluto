@@ -50,7 +50,7 @@
 .setup-controls, .setup-fields { min-width: 0; }
 .setup-fields { margin: 0; padding: 0; }
 .first-run .setup-fields > label, .setup-preferences label, .setup-review label { margin: 0; font-size: 14px; }
-.setup-fields > label [data-slot=input], .setup-preferences :is(input, select), .setup-review textarea {
+.setup-fields > label [data-slot=input], .setup-preferences :is(input:not([type=checkbox]), select), .setup-review textarea {
   margin-top: 8px;
   min-height: 44px;
   font-size: 16px;
@@ -62,6 +62,7 @@
 .setup-review { margin-top: 16px; }
 .setup-review textarea { width: 100%; line-height: 1.5; }
 .setup-review small { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+.setup-preferences .student-search-toggle { min-height: 44px; }
 .setup-preferences { display: grid; gap: 20px; }
 .setup-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .first-run [data-slot=button] { min-height: 40px; font-size: 14px; border-radius: 0; }
