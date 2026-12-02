@@ -1,15 +1,18 @@
-import { enterFixtureWorkspace } from './setup-fixture.mjs'
+import { enterFixtureWorkspace, fixtureEnvironment } from './setup-fixture.mjs'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { _electron as electron } from 'playwright'
 
 const directory = await mkdtemp(path.join(os.tmpdir(), 'pluto-discovery-ui-'))
 const executablePath = process.env.PLUTO_SMOKE_EXECUTABLE
-const launch = () => electron.launch({ executablePath, args: ['--user-data-dir=' + directory, ...(executablePath ? [] : ['.'])] })
+const home = path.join(directory, 'home')
+const launch = () => electron.launch({ executablePath, env: fixtureEnvironment(home),
+  args: ['--user-data-dir=' + directory, '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND', ...(executablePath ? [] : ['.'])] })
 let app
 try {
+  await mkdir(home)
   app = await launch()
   let page = await app.firstWindow()
   await enterFixtureWorkspace(page)
@@ -46,7 +49,7 @@ try {
   await page.getByRole('heading', { name: 'Search results' }).waitFor()
   const rows = page.getByRole('button', { name: 'Review role' })
   assert.equal(await rows.count(), 1)
-  await page.getByLabel('International student search').check()
+  await page.getByLabel('Find US jobs on a student visa').check()
   await page.getByLabel('Country where you want to work').fill('Canada')
   await page.getByLabel('When would you need employer sponsorship?').selectOption('future')
   await page.getByRole('button', { name: 'Save search preferences' }).click()
@@ -63,7 +66,9 @@ try {
   await page.getByRole('heading', { name: 'New application' }).waitFor()
   await nav('Discover')
   assert.equal(await page.getByLabel('When would you need employer sponsorship?').inputValue(), 'future')
-  await page.getByLabel('International student search').uncheck()
+  assert.equal(await page.getByLabel('Country where you want to work').inputValue(), 'Canada')
+  assert.equal(await page.getByLabel('Practical training to check (optional)').count(), 0)
+  await page.getByLabel('Find jobs on a student visa').uncheck()
   await page.getByRole('button', { name: 'Save search preferences' }).click()
   await onlyPolicy.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: /Remove SimplifyJobs/i }).click()

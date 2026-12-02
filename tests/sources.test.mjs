@@ -67,6 +67,18 @@ test('student search sends only the selected work country to web search and keep
   assert.equal(sponsorshipOrder('Visa sponsorship: No', 'none'), 0)
 })
 
+test('US student defaults are search preferences and explicit countries keep their own context', () => {
+  const legacy = { internationalStudentMode: true, targetWorkCountry: 'Canada', sponsorshipNeed: 'future',
+    usTrainingInterest: 'stemOpt', applicationAnswers: { workAuthorization: [{ country: 'Canada', authorized: false }] } }
+  assert.deepEqual(studentSearch(legacy), { targetWorkCountry: 'Canada', sponsorshipNeed: 'future' })
+  assert.deepEqual(studentSearch({ internationalStudentMode: true }), { targetWorkCountry: 'United States', sponsorshipNeed: 'unknown' })
+  for (const training of ['cpt', 'opt', 'stemOpt', 'unsure']) {
+    assert.equal(studentSearch({ ...legacy, targetWorkCountry: 'U.S.A.', usTrainingInterest: training }).usTrainingInterest, training)
+  }
+  assert.equal(studentSearch({ ...legacy, targetWorkCountry: 'US', usTrainingInterest: 'unexpected' }).usTrainingInterest, undefined)
+  assert.equal(studentSearch({ ...legacy, internationalStudentMode: false }), null)
+})
+
 test('directory sponsorship cells retain the listed wording and unknown entries remain visible', async () => {
   const f = setup({fetchImpl: async () => new Response(
     '| Role | Visa sponsorship | Apply |\n| --- | --- | --- |\n| Analyst | Yes | [Apply](https://example.org/jobs/1) |\n| Analyst | | [Apply](https://example.org/jobs/2) |')})

@@ -2,25 +2,36 @@ import React, { useId, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { saveReviewed } from './Profile.jsx'
-import { sponsorshipOptions } from '../desktop/student-search.mjs'
+import { defaultWorkCountry, isUSWorkCountry, sponsorshipOptions, trainingOptions } from '../desktop/student-search.mjs'
 
 export function StudentSearchFields({ value, edit }) {
   const sponsorshipId = useId()
+  const trainingId = useId()
   const enabled = value('internationalStudentMode') === true
+  const country = value('targetWorkCountry') || ''
+  const usSearch = isUSWorkCountry(country)
+  function toggle(enabled) {
+    edit({ internationalStudentMode: enabled, ...(enabled && !country.trim() && { targetWorkCountry: defaultWorkCountry }) })
+  }
   return <>
     <label className="check"><input type="checkbox" checked={enabled}
-      onChange={event => edit({ internationalStudentMode: event.target.checked })}/> International student search</label>
+      onChange={event => toggle(event.target.checked)}/>{usSearch ? 'Find US jobs on a student visa' : 'Find jobs on a student visa'}</label>
     {enabled && <>
-      <p>Find listings that mention work permits or sponsorship. You can use this search even if you already have permission to work.</p>
+      <p>Permission to start a job and employer sponsorship later are separate questions. Check what work you can do and for how long with your school’s international student adviser.</p>
       <div className="field-grid">
-        <label>Country where you want to work<Input value={value('targetWorkCountry') || ''} maxLength={100}
-          placeholder="e.g. Canada" onChange={event => edit({ targetWorkCountry: event.target.value })}/></label>
+        <label>Country where you want to work<Input value={country} maxLength={100}
+          placeholder={defaultWorkCountry} onChange={event => edit({ targetWorkCountry: event.target.value })}/></label>
         <div><label htmlFor={sponsorshipId}>When would you need employer sponsorship?</label><select id={sponsorshipId} value={value('sponsorshipNeed') || 'unknown'}
           onChange={event => edit({ sponsorshipNeed: event.target.value })}>
           {Object.entries(sponsorshipOptions).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
         </select></div>
+        {usSearch && <div><label htmlFor={trainingId}>Practical training to check (optional)</label><select id={trainingId} value={value('usTrainingInterest') || ''}
+          onChange={event => edit({ usTrainingInterest: event.target.value })}>
+          <option value="">Leave unanswered</option>
+          {Object.entries(trainingOptions).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+        </select></div>}
       </div>
-      <small>Your country can be included in web searches. Your sponsorship preference stays local.</small>
+      <small>Web searches include the work country. Your training and sponsorship choices guide review and never fill in application answers.</small>
     </>}
   </>
 }

@@ -1,6 +1,6 @@
 // Search preferences are not application answers. Never infer permission to
 // work from a country, a visa name, or a listing's use of the word "sponsor".
-export const studentSearchKeys = ['internationalStudentMode', 'targetWorkCountry', 'sponsorshipNeed']
+export const studentSearchKeys = ['internationalStudentMode', 'targetWorkCountry', 'sponsorshipNeed', 'usTrainingInterest']
 export const sponsorshipOptions = {
   unknown: 'Still figuring this out',
   none: 'I do not need sponsorship',
@@ -8,10 +8,26 @@ export const sponsorshipOptions = {
   future: 'I will need sponsorship later',
 }
 
+export const defaultWorkCountry = 'United States'
+export const trainingOptions = {
+  cpt: 'Curricular Practical Training (CPT)',
+  opt: 'Optional Practical Training (OPT)',
+  stemOpt: 'STEM OPT extension',
+  unsure: 'I’m unsure',
+}
+
+export function isUSWorkCountry(country) {
+  const name = country.trim().toLowerCase().replaceAll('.', '')
+  return !name || ['us', 'usa', 'united states', 'united states of america'].includes(name)
+}
+
 export function studentSearch(profile) {
   if (profile?.internationalStudentMode !== true) return null
+  const country = typeof profile.targetWorkCountry === 'string' && profile.targetWorkCountry.trim().slice(0, 100)
   return {
-    targetWorkCountry: typeof profile.targetWorkCountry === 'string' ? profile.targetWorkCountry.trim().slice(0, 100) : '',
+    targetWorkCountry: country || defaultWorkCountry,
+    ...(isUSWorkCountry(country || '') && Object.hasOwn(trainingOptions, profile.usTrainingInterest) &&
+      { usTrainingInterest: profile.usTrainingInterest }),
     sponsorshipNeed: Object.hasOwn(sponsorshipOptions, profile.sponsorshipNeed) ? profile.sponsorshipNeed : 'unknown',
   }
 }

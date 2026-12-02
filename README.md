@@ -20,7 +20,7 @@ Prefer Claude in your browser? Paste the starter into a private Claude chat, the
 
 Save your own job lists under **Discover → Sources**. [Job source guide](docs/sources.md)
 
-For an international student search, open **Discover → International student search** to set a work country and review listings for sponsorship wording. [Student search guide](docs/sources.md#searching-as-an-international-student)
+Looking for US work on a student visa? In **Discover**, choose **Find US jobs on a student visa** to review employer requirements for practical training and sponsorship. [Student search guide](docs/sources.md#searching-as-an-international-student)
 
 ## Start your search
 
