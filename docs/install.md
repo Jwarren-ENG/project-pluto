@@ -1,5 +1,11 @@
 # Installing and building Project Pluto
 
+## Download the current build
+
+Open [desktop builds from the main branch](https://github.com/Jwarren-ENG/project-pluto/actions/workflows/desktop-build.yml?query=branch%3Amain). Choose the most recent successful run and scroll to **Artifacts**. Sign in to GitHub to download the archive for your computer. Unzip it, then use the installer inside. The [Releases page](https://github.com/Jwarren-ENG/project-pluto/releases) lists separately published versions and can lag behind the main branch.
+
+To update a Mac, quit Pluto, open the new disk image and replace the app in the folder you normally launch it from. Open that copy and choose **Project Pluto → About Project Pluto** to check its version. Your workspace is stored under your user account, separately from the app bundle. A Git pull updates a source checkout only.
+
 ## Choose an installer
 
 | Computer | Installer filename |
