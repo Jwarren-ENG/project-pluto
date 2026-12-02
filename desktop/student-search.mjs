@@ -1,0 +1,37 @@
+// Search preferences are not application answers. Never infer permission to
+// work from a country, a visa name, or a listing's use of the word "sponsor".
+export const studentSearchKeys = ['internationalStudentMode', 'targetWorkCountry', 'sponsorshipNeed']
+export const sponsorshipOptions = {
+  unknown: 'Still figuring this out',
+  none: 'I do not need sponsorship',
+  now: 'I need sponsorship to start',
+  future: 'I will need sponsorship later',
+}
+
+export function studentSearch(profile) {
+  if (profile?.internationalStudentMode !== true) return null
+  return {
+    targetWorkCountry: typeof profile.targetWorkCountry === 'string' ? profile.targetWorkCountry.trim().slice(0, 100) : '',
+    sponsorshipNeed: Object.hasOwn(sponsorshipOptions, profile.sponsorshipNeed) ? profile.sponsorshipNeed : 'unknown',
+  }
+}
+
+// Surface the source wording for human review, including restrictions and
+// questions. A snippet can never establish the applicant's eligibility.
+export function policyExcerpt(text) {
+  if (typeof text !== 'string') return ''
+  const line = text.split(/(?<=[.!?])\s+|[\r\n]+/).find(part =>
+    /\b(?:sponsorship|sponsor(?:s|ed|ing)? (?:an? |work |employment )?visas?|work (?:authori[sz]ation|permits?)|authori[sz]ed to work|right to work|student visas?|international students?|citizenship|permanent residen(?:ce|cy|ts?)|CPT|STEM OPT|Optional Practical Training)\b/i.test(part) || /\bOPT\b/.test(part))
+  return line?.trim() || ''
+}
+
+// Conservative ordering hints only. Keep every role, including those with no
+// wording. Ambiguous prose stays in source order for an employer check.
+export function sponsorshipOrder(wording, need) {
+  if (!wording || !['now', 'future'].includes(need)) return 0
+  if (/^(?:visa |employer )?sponsorship:\s*yes[.!]?$/i.test(wording)) return -1
+  if (/^(?:visa |employer )?sponsorship:\s*no[.!]?$/i.test(wording)) return 1
+  if (/^(?:we (?:offer|provide) (?:work )?visa sponsorship|visa sponsorship is available)(?: for this (?:role|position))?[.!]?$/i.test(wording)) return -1
+  if (/^(?:we (?:do not|cannot) (?:offer|provide) (?:work )?visa sponsorship|visa sponsorship is (?:unavailable|not available))(?: for this (?:role|position))?[.!]?$/i.test(wording)) return 1
+  return 0
+}

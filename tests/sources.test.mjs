@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createSources } from '../desktop/sources.mjs'
+import { policyExcerpt, sponsorshipOrder, studentSearch } from '../desktop/student-search.mjs'
 
 const repo = 'https://github.com/Example-Org/New-Grad-Positions'
 const github = 'https://api.github.com/repos/example-org/new-grad-positions/readme'
@@ -45,6 +46,34 @@ function setup(overrides = {}) {
   const svc = createSources(options)
   return { svc, calls, options, prefs }
 }
+
+test('student search sends only the selected work country to web search and keeps silent listings', async () => {
+  const profile = { targetWorkCountry: 'US', sponsorshipNeed: 'future' }
+  const f = setup({ getProfile: () => profile })
+  const search = () => f.svc.search({ query: 'Business analyst' })
+  await search()
+  assert.equal(f.calls.at(-1)[1].query, 'Business analyst')
+  profile.internationalStudentMode = true
+  assert.equal((await search()).results.length, 1)
+  assert.deepEqual(f.calls.at(-1)[1], { query: 'Business analyst US' })
+  assert.equal(studentSearch({ internationalStudentMode: true }).sponsorshipNeed, 'unknown')
+  assert.equal(policyExcerpt('We offer flexible hours.'), '')
+  assert.equal(policyExcerpt('Join our team. We do not offer sponsorship. Apply now.'), 'We do not offer sponsorship.')
+  assert.equal(policyExcerpt('CPT candidates may apply.'), 'CPT candidates may apply.')
+  assert.equal(policyExcerpt('You can opt out.'), '')
+  assert.equal(sponsorshipOrder('Visa sponsorship is available.', 'now'), -1)
+  assert.equal(sponsorshipOrder('Visa sponsorship is not available.', 'future'), 1)
+  assert.equal(sponsorshipOrder('Visa sponsorship is available only for transfers.', 'future'), 0)
+  assert.equal(sponsorshipOrder('Visa sponsorship: No', 'none'), 0)
+})
+
+test('directory sponsorship cells retain the listed wording and unknown entries remain visible', async () => {
+  const f = setup({fetchImpl: async () => new Response(
+    '| Role | Visa sponsorship | Apply |\n| --- | --- | --- |\n| Analyst | Yes | [Apply](https://example.org/jobs/1) |\n| Analyst | | [Apply](https://example.org/jobs/2) |')})
+  f.svc.add({url: repo})
+  const { results } = await f.svc.search({query:'Analyst'})
+  assert.deepEqual(results.map(role => role.policyText), ['Visa sponsorship: Yes', undefined])
+})
 
 test('source CRUD persists normalized URLs and enabled state, rejects duplicates, and performs no network work', () => {
   const f = setup()

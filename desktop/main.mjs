@@ -118,7 +118,7 @@ async function start(){
   workspace=createWorkspace(dir);config=createConfig(dir,safeStorage);
   const openExternal=url=>shell.openExternal(webUrl(url));
   providers=createProviders({...config,openExternal,codex:createCodexSession(),omniRoute:createOmniRoute({directory:path.join(dir,'free-models')})});
-  const sources=createSources({prefs:config.prefs,fetchImpl:(...args)=>fetch(...args),webSearch:p=>providers.search(p),scrape:url=>providers.scrape(url)});
+  const sources=createSources({prefs:config.prefs,getProfile:workspace.getProfile,fetchImpl:(...args)=>fetch(...args),webSearch:p=>providers.search(p),scrape:url=>providers.scrape(url)});
   Promise.resolve(providers.restoreFallback()).catch(() => {});
   const registrations=readRegistrations();
   const cloudMail=createMail({...config,openExternal,registrations});

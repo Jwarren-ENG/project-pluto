@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
+import { policyExcerpt, studentSearch } from './student-search.mjs'
 
 const prefKey = 'discovery.sources'
 const maxBytes = 6 * 1024 * 1024
@@ -114,7 +115,7 @@ function columns(row) {
   return { role: idx(/^(?:role|position|title|opportunity|job)(?:s| title| name)?$/),
     company: idx(/^(?:company|companies|organization|employer|organisation)(?: name)?$/),
     location: idx(/^(?:locations?|city|where)$/), apply: idx(/^(?:application|apply|link|posting|job link|application link|apply link|url)s?$/),
-    status: idx(/^status$/) }
+    status: idx(/^status$/), policy: idx(/^(?:(?:visa |employer )?sponsorship|work authori[sz]ation|visa support)$/) }
 }
 
 function tableRows(rows, source, base) {
@@ -123,7 +124,7 @@ function tableRows(rows, source, base) {
   for (const cells of rows) {
     if (!col) {
       const header = columns(cells)
-      if (header.role >= 0) col = header
+      if (header.role >= 0) col = { ...header, policyLabel: plain(cells[header.policy]) }
       continue
     }
     const rawCompany = plain(cells[col.company]).replace(/^🔥\s*|\s*🔥$/gu, '').trim()
@@ -141,7 +142,9 @@ function tableRows(rows, source, base) {
       (base && destinations.find(link => looksLikeOpening(link)))
     if (!url) continue
     const location = plain(cells[col.location]).slice(0, 500)
+    const policy = plain(cells[col.policy]).slice(0, 300)
     hits.push({ url: url.href, title: title.slice(0, 300), ...(company && { company: company.slice(0, 200) }), ...(location && { location }),
+      ...(policy && { policyText: col.policyLabel + ': ' + policy }),
       description: [company, location].filter(Boolean).join(' · ').slice(0, 800), source })
   }
   return hits
@@ -238,7 +241,8 @@ function careerPage(content, source, base) {
     throw new SourceError('This site did not expose a public job listing. It may require sign-in or block public readers.')
   }
   if (detail && pageTitle && !ignoreTitle.test(pageTitle)) {
-    hits.unshift({ url: home.href, title: pageTitle.slice(0, 300), description: plain(lines.slice(0, 25).join(' ')).slice(0, 800), source })
+    const policyText = policyExcerpt(lines.map(line => plain(line)).join('\n')).slice(0, 700)
+    hits.unshift({ url: home.href, title: pageTitle.slice(0, 300), description: plain(lines.slice(0, 25).join(' ')).slice(0, 800), ...(policyText && { policyText }), source })
   }
   return hits
 }
@@ -288,7 +292,7 @@ async function readGitHub(address, fetchImpl) {
   return body
 }
 
-export function createSources({ prefs, webSearch, scrape, fetchImpl = globalThis.fetch }) {
+export function createSources({ prefs, webSearch, scrape, getProfile = () => null, fetchImpl = globalThis.fetch }) {
   const list = () => (prefs.get(prefKey) || []).map(item => ({ ...item }))
   function add({ url, label } = {}) {
     const info = sourceInfo(url)
@@ -318,6 +322,7 @@ export function createSources({ prefs, webSearch, scrape, fetchImpl = globalThis
     query = query.trim()
     const sources = [], results = [], seen = new Set()
     const matches = matcher(query)
+    const student = studentSearch(getProfile())
     const configured = list()
     const selected = configured.filter(item => item.enabled)
     if (!configured.length) selected.push({ kind: 'web', label: 'Web search' })
@@ -325,7 +330,10 @@ export function createSources({ prefs, webSearch, scrape, fetchImpl = globalThis
       try {
         let rows
         if (item.kind === 'web') {
-          rows = (await webSearch({ query })).flatMap(row => {
+          const country = student?.targetWorkCountry
+          const includesCountry = country && (' ' + normalized(query) + ' ').includes(' ' + normalized(country) + ' ')
+          const webQuery = country && !includesCountry ? query.slice(0, 999 - country.length) + ' ' + country : query
+          rows = (await webSearch({ query: webQuery })).flatMap(row => {
             const url = publicUrl(row.url)
             return url && typeof row.title === 'string' ? [{ ...row, url: url.href, description: row.description || '', source: item.label }] : []
           })
