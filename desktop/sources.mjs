@@ -115,7 +115,10 @@ function columns(row) {
   return { role: idx(/^(?:role|position|title|opportunity|job)(?:s| title| name)?$/),
     company: idx(/^(?:company|companies|organization|employer|organisation)(?: name)?$/),
     location: idx(/^(?:locations?|city|where)$/), apply: idx(/^(?:application|apply|link|posting|job link|application link|apply link|url)s?$/),
-    status: idx(/^status$/), policy: idx(/^(?:(?:visa |employer )?sponsorship|work authori[sz]ation|visa support)$/) }
+    status: idx(/^status$/), policies: row.flatMap((cell, index) => {
+      const label = plain(cell)
+      return /^(?:(?:visa |employer )?sponsorship|work authori[sz]ation|visa support|(?:stem )?opt|cpt(?:\s*\/\s*opt)?|citizenship|security clearance|e[- ]?verify)$/i.test(label) ? [{ index, label }] : []
+    }) }
 }
 
 function tableRows(rows, source, base) {
@@ -124,7 +127,7 @@ function tableRows(rows, source, base) {
   for (const cells of rows) {
     if (!col) {
       const header = columns(cells)
-      if (header.role >= 0) col = { ...header, policyLabel: plain(cells[header.policy]) }
+      if (header.role >= 0) col = header
       continue
     }
     const rawCompany = plain(cells[col.company]).replace(/^🔥\s*|\s*🔥$/gu, '').trim()
@@ -142,9 +145,12 @@ function tableRows(rows, source, base) {
       (base && destinations.find(link => looksLikeOpening(link)))
     if (!url) continue
     const location = plain(cells[col.location]).slice(0, 500)
-    const policy = plain(cells[col.policy]).slice(0, 300)
+    const policyText = col.policies.flatMap(({ index, label }) => {
+      const value = plain(cells[index]).slice(0, 300)
+      return value ? [label + ': ' + value] : []
+    }).join(' · ')
     hits.push({ url: url.href, title: title.slice(0, 300), ...(company && { company: company.slice(0, 200) }), ...(location && { location }),
-      ...(policy && { policyText: col.policyLabel + ': ' + policy }),
+      ...(policyText && { policyText }),
       description: [company, location].filter(Boolean).join(' · ').slice(0, 800), source })
   }
   return hits

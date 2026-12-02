@@ -29,6 +29,7 @@ try {
   await app.close()
   app = await launch()
   page = await app.firstWindow()
+  page.setDefaultTimeout(10000)
   await nav('Discover')
   assert.equal(await checkbox().isChecked(), false)
   await checkbox().check()
@@ -40,6 +41,11 @@ try {
       const url = new URL(address)
       if (url.hostname !== 'api.github.com') throw new Error('Unexpected network request in discovery test')
       requests.push(url.href)
+      if (requests.length > 1) return new Response([
+        '| Role | Sponsorship | STEM OPT | Apply |', '| --- | --- | --- | --- |',
+        '| Product Analyst | No future sponsorship | Ask about E-Verify | [Apply](https://example.org/jobs/1) |',
+        '| Product Manager | | | [Apply](https://example.org/jobs/2) |',
+      ].join('\n'))
       return new Response('| Company | Role | Location | Apply |\n| --- | --- | --- | --- |\n| Example | Product Analyst | NYC | [Apply](https://jobs.example.org/jobs/42) |')
     }
     return requests
@@ -68,7 +74,27 @@ try {
   assert.equal(await page.getByLabel('When would you need employer sponsorship?').inputValue(), 'future')
   assert.equal(await page.getByLabel('Country where you want to work').inputValue(), 'Canada')
   assert.equal(await page.getByLabel('Practical training to check (optional)').count(), 0)
-  await page.getByLabel('Find jobs on a student visa').uncheck()
+  await page.getByLabel('Country where you want to work').fill('United States')
+  await page.getByLabel('Practical training to check (optional)').selectOption('stemOpt')
+  await page.getByRole('button', { name: 'Save search preferences' }).click()
+  await page.getByText(/For STEM OPT, check whether this employer participates in E-Verify/).waitFor()
+  await page.getByLabel('Role and location').fill('Product')
+  await page.getByRole('button', { name: 'Search saved sources' }).click()
+  const wording = 'Sponsorship: No future sponsorship · STEM OPT: Ask about E-Verify'
+  await page.getByText(wording).waitFor()
+  assert.equal(await rows.count(), 2)
+  await onlyPolicy.check()
+  assert.equal(await rows.count(), 1)
+  await rows.click()
+  await page.getByRole('heading', { name: 'New application' }).waitFor()
+  assert.ok((await page.getByLabel('Job description', { exact: true }).inputValue()).includes(wording))
+  await nav('Discover')
+  const { profile, jobs } = await page.evaluate(() => window.pluto.call('workspace.snapshot'))
+  assert.equal(profile.applicationAnswers, undefined)
+  assert.equal(jobs.length, 0)
+  assert.equal(profile.usTrainingInterest, 'stemOpt')
+  assert.equal(await fixture.evaluate(calls => calls.length), 2)
+  await page.getByLabel('Find US jobs on a student visa').uncheck()
   await page.getByRole('button', { name: 'Save search preferences' }).click()
   await onlyPolicy.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: /Remove SimplifyJobs/i }).click()

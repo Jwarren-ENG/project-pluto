@@ -48,7 +48,7 @@ function setup(overrides = {}) {
 }
 
 test('student search sends only the selected work country to web search and keeps silent listings', async () => {
-  const profile = { targetWorkCountry: 'US', sponsorshipNeed: 'future' }
+  const profile = { targetWorkCountry: 'US', sponsorshipNeed: 'future', usTrainingInterest: 'stemOpt' }
   const f = setup({ getProfile: () => profile })
   const search = () => f.svc.search({ query: 'Business analyst' })
   await search()
@@ -85,6 +85,18 @@ test('directory sponsorship cells retain the listed wording and unknown entries 
   f.svc.add({url: repo})
   const { results } = await f.svc.search({query:'Analyst'})
   assert.deepEqual(results.map(role => role.policyText), ['Visa sponsorship: Yes', undefined])
+})
+
+test('role review retains multiple restrictions and qualifications in the source wording', async () => {
+  const text = 'Visa sponsorship is available. Only for transfers. Must be a U.S. citizen. We participate in E-Verify.'
+  assert.equal(policyExcerpt(text), text)
+  assert.equal(sponsorshipOrder(policyExcerpt(text), 'future'), 0)
+  assert.equal(policyExcerpt('Security clearance required. No CPT or OPT for this position.'), 'Security clearance required. No CPT or OPT for this position.')
+  const f = setup({ fetchImpl: async () => new Response(
+    '| Role | Sponsorship | CPT/OPT | E-Verify | Apply |\n| --- | --- | --- | --- | --- |\n| Analyst | Yes | OPT only | | [Apply](https://example.org/jobs/3) |') })
+  f.svc.add({ url: repo })
+  const { results } = await f.svc.search({ query: 'Analyst' })
+  assert.equal(results[0].policyText, 'Sponsorship: Yes · CPT/OPT: OPT only')
 })
 
 test('source CRUD persists normalized URLs and enabled state, rejects duplicates, and performs no network work', () => {

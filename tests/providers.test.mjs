@@ -224,11 +224,11 @@ test('without a browser opener, keys remain available and account sign-in is dis
 test('drafts use selected facts from the reviewed profile, including edited excerpt facts', async () => {
   const { service, calls } = fixture(() => ({ choices: [{ message: { content: 'Draft.' } }] }))
   await service.configure({ provider: 'openai', apiKey: 'fictional' })
-  const profile = { ...sample.profile, resumeText: 'deselected original', confirmedFacts: [{ text: 'Edited catalog fact', quote: 'raw source excerpt', source: 'private file name' }] }
+  const profile = { ...sample.profile, usTrainingInterest: 'stemOpt', sponsorshipNeed: 'future', resumeText: 'deselected original', confirmedFacts: [{ text: 'Edited catalog fact', quote: 'raw source excerpt', source: 'private file name' }] }
   await service.draft({ profile, job: sample.job })
   let prompt = JSON.stringify(calls.at(-1).body)
   assert.match(prompt, /Edited catalog fact/)
-  assert.doesNotMatch(prompt, /deselected original|raw source excerpt|private file name/)
+  assert.doesNotMatch(prompt, /deselected original|raw source excerpt|private file name|usTrainingInterest|stemOpt|sponsorshipNeed/)
   await service.draft({ profile: { ...profile, confirmedFacts: [] }, job: sample.job })
   assert.doesNotMatch(JSON.stringify(calls.at(-1).body), /deselected original/)
   const { confirmedFacts, ...legacyProfile } = profile

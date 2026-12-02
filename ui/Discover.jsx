@@ -7,6 +7,11 @@ import StudentSearchSettings from './StudentSearch.jsx';
 import {policyExcerpt,sponsorshipOrder,studentSearch} from '../desktop/student-search.mjs';
 import {webUrl} from '../desktop/web.mjs';
 const call=(action,data)=>window.pluto.call(action,data);
+const trainingReview = {
+  cpt: 'For CPT, check the employer and work dates with your school before you start.',
+  opt: 'For OPT, compare the duties with your field of study and the start date with your permitted work dates.',
+  stemOpt: 'For STEM OPT, check whether this employer participates in E-Verify and will complete the training plan with you.',
+};
 const displayTime=s=>[s.hour,s.minute].map(v=>String(v).padStart(2,'0')).join(':');
 
 function PostingSource({source,url,notify}){
@@ -27,7 +32,11 @@ export default function Discover({state,refresh,notify,edit,go}){
   const [items,setItems]=useState(null),[run,setRun]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [onlyPolicy,setOnlyPolicy]=useState(false);
   const student=studentSearch(state.profile);
-  const rows=(items?.results || []).map(job=>({job,wording:student && (job.policyText || policyExcerpt([job.title,job.description].join('\n')))}));
+  const rows=(items?.results || []).map(job=>{
+    const excerpt=student && policyExcerpt([job.title,job.description].join('\n'));
+    const wording=student && [job.policyText,excerpt && !job.policyText?.includes(excerpt) && excerpt].filter(Boolean).join(' ');
+    return {job,wording};
+  });
   if(student) rows.sort((a,b)=>sponsorshipOrder(a.wording,student.sponsorshipNeed)-sponsorshipOrder(b.wording,student.sponsorshipNeed));
   const visible=student && onlyPolicy ? rows.filter(row=>row.wording) : rows;
   useEffect(()=>{let live=true;call('discovery.status').then(r=>{if(live){setRun(r.run);if(r.latest)setItems(r.latest);}}).catch(e=>{if(live)setError(e.message);});return ()=>{live=false;};},[]);
@@ -46,11 +55,11 @@ export default function Discover({state,refresh,notify,edit,go}){
     {items&&<section className="panel"><div className="section-heading"><h2>Search results</h2><span>{items.results.length} results</span></div><p className="muted">{items.query}</p>
     {items.sources?.map((s,i)=><p className="muted" key={i}>{s.label} · {s.error || (s.count + (s.count === 1 ? ' match' : ' matches'))}</p>)}
     {student && <><label className="check"><input type="checkbox" checked={onlyPolicy} onChange={e=>setOnlyPolicy(e.target.checked)}/> Only show listings that mention work authorization</label>
-      <p className="muted">{student.sponsorshipNeed==='future' ? 'Check whether the employer can sponsor you after your current authorization ends.' :
+      <p className="muted">{student.sponsorshipNeed==='future' ? 'Check whether the posting allows sponsorship later, even if you can start under your current permission.' :
         student.sponsorshipNeed==='now' ? 'Check whether the employer offers sponsorship for this role before its start date.' :
-        'Check the employer’s requirements for this role and work location.'} A listing can mention sponsorship to offer it or rule it out.</p></>}
+        'Check the employer’s requirements for this role and work location.'} {trainingReview[student.usTrainingInterest]} Compare the wording below with the employer’s posting for this role.</p></>}
     {visible.length?visible.map(({job:r,wording},i)=><article className="result" key={r.url+i}><h3>{r.title}</h3><PostingSource source={r.source} url={r.url} notify={notify}/><p>{r.description}</p>
-      {student && <p><strong>Work authorization</strong><br/>{wording || 'Details unavailable in this listing. Check the employer posting.'}</p>}
+      {student && <p><strong>Listing wording</strong><br/>{wording || 'Details unavailable in this listing. Check the employer posting.'}</p>}
       <Button onClick={()=>edit({url:r.url,title:r.title,description:[r.description,student && r.policyText].filter(Boolean).join('\n'),company:r.company,location:r.location})}>Review role <ArrowRight size={14}/></Button></article>):<p>{rows.length && student && onlyPolicy ? 'None of these listings mention work authorization. Clear the filter to review all roles.' : items.sources?.some(s=>s.error) ? 'Review the source status above before trying again.' : 'No matching roles. Try a broader title or location.'}</p>}</section>}
     <section className="panel"><h2>Daily discovery</h2><p>Search once a day while the app is open. Results stay here for review. Enabled sources are checked at the scheduled time. GitHub job lists are free to read. Other websites use Firecrawl.</p>
     <form onSubmit={save}><label className="check"><input type="checkbox" checked={schedule.enabled} onChange={e=>setSchedule({...schedule,enabled:e.target.checked})}/> Enable daily search</label>

@@ -228,12 +228,21 @@ try {
   for (const kind of ['profile', 'jobs', 'empty']) {
     const dir = 'legacy-' + kind
     const workspace = createWorkspace(path.join(root, dir))
-    if (kind === 'profile') workspace.saveProfile({ targetRoles: 'Archivist' })
+    const legacyProfile = { targetRoles: 'Archivist', internationalStudentMode: true, targetWorkCountry: 'Canada',
+      sponsorshipNeed: 'future', applicationAnswers: { workAuthorization: [{ id: 'ca', country: 'Canada', authorized: false }] } }
+    if (kind === 'profile') workspace.saveProfile(legacyProfile)
     if (kind === 'jobs') workspace.saveJob({ company: 'Example Press', title: 'Editor' })
     workspace.close()
     await desktop(dir, async page => {
       await page.getByRole('heading', { name: 'Today', exact: true }).waitFor()
       await button(page, 'Open setup').waitFor()
+      if (kind === 'profile') {
+        await button(page.getByRole('navigation'), 'Discover').click()
+        assert.equal(await input(page, 'Country where you want to work').inputValue(), 'Canada')
+        assert.equal(await input(page, 'When would you need employer sponsorship?').inputValue(), 'future')
+        assert.equal(await input(page, 'Practical training to check (optional)').count(), 0)
+        assert.deepEqual((await snapshot(page)).profile, legacyProfile)
+      }
     })
   }
   await desktop('conflict', async page => {

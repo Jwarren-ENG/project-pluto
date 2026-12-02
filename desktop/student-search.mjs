@@ -36,9 +36,18 @@ export function studentSearch(profile) {
 // questions. A snippet can never establish the applicant's eligibility.
 export function policyExcerpt(text) {
   if (typeof text !== 'string') return ''
-  const line = text.split(/(?<=[.!?])\s+|[\r\n]+/).find(part =>
-    /\b(?:sponsorship|sponsor(?:s|ed|ing)? (?:an? |work |employment )?visas?|work (?:authori[sz]ation|permits?)|authori[sz]ed to work|right to work|student visas?|international students?|citizenship|permanent residen(?:ce|cy|ts?)|CPT|STEM OPT|Optional Practical Training)\b/i.test(part) || /\bOPT\b/.test(part))
-  return line?.trim() || ''
+  const policy = /\b(?:sponsorship|sponsor(?:s|ed|ing)? (?:an? |work |employment )?visas?|visa support|work (?:authori[sz]ation|permits?)|authori[sz]ed to work|right to work|student visas?|international students?|citizen(?:ship|s)?|permanent residen(?:ce|cy|ts?)|green cards?|U\.?S\.? persons?|export[- ]control(?:s|led)?|ITAR|security clearance|E[- ]?Verify|H[- ]?1B|CPT|STEM OPT|(?:Curricular|Optional) Practical Training)\b/i
+  // Keep U.S. with the words that follow it. Preserve qualifications beside
+  // short policy statements so a conditional offer does not rank as a clear yes.
+  const parts = text.split(/(?<!\b[A-Za-z]\.)(?<=[.!?])\s+|[\r\n]+/)
+  const excerpts = []
+  let collecting = false
+  for (const part of parts) {
+    collecting = policy.test(part) || /\bOPT\b/.test(part) ||
+      (collecting && /^(?:only|except|however|unless|but|subject to|for (?:current|existing)|transfers? only)\b/i.test(part.trim()))
+    if (collecting) excerpts.push(part.trim())
+  }
+  return excerpts.join(' ')
 }
 
 // Conservative ordering hints only. Keep every role, including those with no
