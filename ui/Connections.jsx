@@ -271,6 +271,10 @@ function FirecrawlConnection({ saved, onSettings, notify }) {
     <section className="panel">
       <h2>Job search with Firecrawl</h2>
       <p>{saved.configured ? 'Connected. Searches use your Firecrawl credits.' : 'Connect a Firecrawl account to search the web for openings.'}</p>
+      <p><a className="underline underline-offset-2" href="https://www.firecrawl.dev/student-program" onClick={event => {
+        event.preventDefault()
+        openExternal(event.currentTarget.href).catch(error => notify(error.message))
+      }}>Firecrawl student program</a></p>
       <form onSubmit={event => { event.preventDefault(); perform('configure') }}>
         <fieldset disabled={Boolean(busy)}>
           <legend>Firecrawl connection</legend>

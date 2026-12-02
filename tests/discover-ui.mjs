@@ -100,6 +100,18 @@ try {
   await page.getByRole('button', { name: /Remove SimplifyJobs/i }).click()
   await page.getByRole('button', { name: 'Search with Firecrawl' }).waitFor()
   assert.equal(await checkbox().count(), 0)
+  await nav('Connections')
+  const guide = page.getByRole('link', { name: 'Firecrawl student program' })
+  assert.equal(await guide.getAttribute('href'), 'https://www.firecrawl.dev/student-program')
+  const opened = await app.evaluateHandle(({ shell }) => {
+    const urls = []
+    shell.openExternal = async url => { urls.push(url) }
+    return urls
+  })
+  await guide.focus()
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await opened.jsonValue(), ['https://www.firecrawl.dev/student-program'])
+  await opened.dispose()
   await fixture.dispose()
   console.log('Verified source setup, persistence, search, role review and removal through the desktop app.')
 } finally {
