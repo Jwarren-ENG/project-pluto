@@ -1,4 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
+import { StudentSearchFields } from './StudentSearch.jsx'
+import { studentSearchKeys } from '../desktop/student-search.mjs'
 import { ArrowLeft, ArrowRight, FileText, FolderOpen } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -17,7 +19,7 @@ const steps = [
   ['Budget', 'Plan your daily budget', 'Try a daily target and a pricing scenario. Saving this estimate sets your target in Today.'],
 ]
 const identityKeys = ['name', 'resumeText', 'resumeSource']
-const preferenceKeys = ['targetRoles', 'location', 'workArrangement', 'startDate', 'notice']
+const preferenceKeys = ['targetRoles', 'location', 'workArrangement', 'startDate', 'notice', ...studentSearchKeys]
 const privateAnswers = new Set(['workArrangement', 'startDate', 'notice'])
 
 function storeSetup(value) {
@@ -128,6 +130,7 @@ function Preferences({ value, edit }) {
       {field('startDate', 'Earliest start date', { type: 'date' })}
     </div>
     {field('notice', 'Notice period', { placeholder: 'e.g. Two weeks' })}
+    <StudentSearchFields value={value} edit={edit}/>
   </div>
 }
 

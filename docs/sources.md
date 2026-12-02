@@ -13,3 +13,10 @@ For public job websites, connect Firecrawl under **Connections**. Each enabled w
 ## Daily discovery
 
 Enable **Daily discovery** and save a query and local time. While Pluto is open, the scheduled search uses the same enabled sources as a manual search. Clear a source’s checkbox to pause it. **Remove** deletes it from the list and preserves jobs you already saved. With an empty source list, Discover uses its original Firecrawl web search. With every saved source paused, Pluto skips them all.
+## Searching as an international student
+
+Turn on **International student search** in **Discover** or in the search preferences step of initial setup. Choose the country where you intend to work. Choose whether you need employer sponsorship now, later, or at all. You can leave this undecided. In Discover, choose **Save search preferences**.
+
+Web searches include the country. Saved job lists keep their original coverage. If you need sponsorship now or later, Pluto moves listings with clearly stated offers of sponsorship up the list. Other listings remain available. In results, use **Only show listings that mention work authorization** to see the source wording. Clear the filter to see all listings again. A mention can be an offer, a restriction, or a screening question. Check the employer’s full posting for the location, timing and conditions. Keep your confirmed country-specific form answers in **Profile → Application answers**.
+
+When you run a connected Job Kit search, it compares your preferences with the employer’s posting. It keeps unresolved matches for review. Turning this mode off restores ordinary discovery.
